@@ -1,0 +1,21 @@
+/* cloudflare-speedtest BEGIN */
+#start-speedtest {background:#fff!important;border:2px solid #F48120!important;border-radius:50%!important;box-sizing:border-box!important;box-shadow:none!important}
+#start-speedtest .start-ring,#start-speedtest .start-border,#start-speedtest .start-background {display:none!important}
+#start-speedtest .start-text {color:#F48120!important;opacity:1!important;visibility:visible!important;z-index:10!important}
+#start-speedtest:hover,#start-speedtest:active {background:#F48120!important}
+#start-speedtest:hover .start-text,#start-speedtest:active .start-text {color:#fff!important}
+#start-speedtest:focus-visible {outline:2px solid #F48120!important;outline-offset:4px!important}
+.result-data-latency-item[title="Download Latency"],.result-data-latency-item[title="Upload Latency"] {display:none!important}
+#results > thead > tr > th:nth-child(5),
+#results > tbody > tr > td:nth-child(5),
+#results > thead > tr > th:nth-child(6),
+#results > tbody > tr > td:nth-child(6),
+#results > thead > tr > th:nth-child(7),
+#results > tbody > tr > td:nth-child(7),
+#results > thead > tr > th:nth-child(10),
+#results > tbody > tr > td:nth-child(10),
+#results > thead > tr > th:nth-child(11),
+#results > tbody > tr > td:nth-child(11) {display:none!important}
+#results {width:100%!important}
+#results > thead > tr > th:first-child,#results > tbody > tr > td:first-child {white-space:nowrap}
+/* cloudflare-speedtest END */
