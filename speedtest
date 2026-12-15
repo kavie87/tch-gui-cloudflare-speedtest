@@ -1,0 +1,29 @@
+#!/bin/sh
+DIR="/root/cloudflare-speedtest"
+IFACE="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="dev"){print $(i+1);exit}}')"
+[ -n "$IFACE" ] || exit 1
+BASE="https://speed.cloudflare.com"
+STAMP="$(date +%s)"
+TMP="/tmp/cloudflare-upload-$$.bin"
+RESULT="$DIR/result-$STAMP.json"
+trap 'rm -f "$TMP"' EXIT
+trap 'exit 1' INT TERM
+request() { curl --cacert /etc/ssl/certs/ca-certificates.crt -4 --interface "$IFACE" "$@"; }
+COLO="$(request --max-time 15 -fsS "$BASE/cdn-cgi/trace" | sed -n 's/^colo=//p' | head -1)"
+COLO="${COLO:-Unknown}"
+ISP="$(request --max-time 15 -fsS https://ipinfo.io/org 2>/dev/null | sed -E 's/^AS[0-9]+ //;s/ Pty Ltd$//;s/ Limited$//' | tr -cd 'A-Za-z0-9 .,&_-')"
+ISP="${ISP:-Unknown ISP}"
+echo "Interface: $IFACE"
+echo "ISP: $ISP"
+LATENCY="$(ping -I "$IFACE" -c 5 -W 2 1.1.1.1 2>/dev/null | awk '/min\/avg\/max/ {sub(/^.*= */,"");split($0,a,"/");print a[2]+0}')"
+LATENCY="${LATENCY:-null}"
+DOWN="$(request --max-time 90 -fsS -o /dev/null -w '%{speed_download}' "$BASE/__down?bytes=25000000")" || exit 1
+dd if=/dev/zero of="$TMP" bs=1024 count=20480 2>/dev/null || exit 1
+UP="$(request --max-time 120 -fsS -o /dev/null -w '%{speed_upload}' -H 'Content-Type: application/octet-stream' --data-binary @"$TMP" "$BASE/__up")" || exit 1
+DOWN_MBPS="$(awk -v n="$DOWN" 'BEGIN {printf "%.2f",n*8/1000000}')"
+UP_MBPS="$(awk -v n="$UP" 'BEGIN {printf "%.2f",n*8/1000000}')"
+printf '{"type":"result","timestamp":%s,"provider":"Cloudflare","isp":"%s","server":"%s","interface":"%s","download":%s,"upload":%s,"latency":%s}\n' "$STAMP" "$ISP" "$COLO" "$IFACE" "$DOWN_MBPS" "$UP_MBPS" "$LATENCY" > "$RESULT.tmp" || exit 1
+mv "$RESULT.tmp" "$RESULT"
+echo "Download: $DOWN_MBPS Mbps"
+echo "Upload: $UP_MBPS Mbps"
+echo "Ping: $LATENCY ms"
